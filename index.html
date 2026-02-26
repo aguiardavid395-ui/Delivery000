@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dia de Açaí - Delivery</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8f7ff; }
+    .btn-option { 
+        background: white; border-radius: 14px; padding: 16px 12px; font-weight: 700; 
+        border: 2px solid #e9d5ff; width: 100%; text-align: left; position: relative; 
+        transition: all 0.2s ease; cursor: pointer; display: block; font-size: 14px; color: #4c1d95;
+    }
+    .btn-option.opt-selected { background: #6b21a8 !important; border-color: #4c1d95 !important; color: white !important; }
+    .price-tag { position: absolute; top: -8px; right: -5px; color: white; font-size: 9px; padding: 2px 8px; border-radius: 10px; font-weight: 800; border: 1px solid white; }
+    .tag-free { background: #10b981; }
+    .tag-paid { background: #ef4444; }
+    #checkout-area { transition: transform 0.4s ease; z-index: 200; height: 90vh; position: fixed; bottom: 0; left: 0; right: 0; }
+    .cart-minimized { transform: translateY(calc(100% - 75px)); }
+    .custom-scroll::-webkit-scrollbar { width: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #e9d5ff; border-radius: 10px; }
+    .header-selecao { background: #4c1d95; color: white; padding: 16px; border-radius: 20px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(76, 29, 149, 0.2); }
+    .info-alteracao { background: rgba(255, 255, 255, 0.1); border: 1px dashed rgba(255, 255, 255, 0.3); padding: 6px 10px; border-radius: 10px; font-size: 10px; margin-top: 8px; text-transform: uppercase; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <div class="max-w-md mx-auto min-h-screen flex flex-col bg-white shadow-2xl relative">
+    <header class="bg-[#4c1d95] p-4 flex items-center justify-between text-white sticky top-0 z-[110] shadow-md">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">🍇</span>
+            <h1 class="font-black text-lg uppercase italic tracking-tighter">Dia de Açaí</h1>
+        </div>
+        <button onclick="window.location.reload()" class="text-[10px] font-bold bg-white/10 px-3 py-2 rounded-lg border border-white/20 uppercase">🔄 Reiniciar</button>
+    </header>
+
+    <main class="flex-1 p-4 space-y-4 pb-48 custom-scroll" id="chat-flow"></main>
+
+    <div id="checkout-area" class="max-w-md mx-auto bg-white shadow-[0_-10px_50px_rgba(0,0,0,0.3)] rounded-t-[35px] cart-minimized border-t border-purple-100">
+        <div onclick="toggleCart()" class="w-full h-[75px] flex flex-col items-center justify-center cursor-pointer">
+            <div class="w-12 h-1.5 bg-gray-200 rounded-full mb-2"></div>
+            <div class="flex justify-between w-full px-8 items-center">
+                <span class="text-[11px] font-black text-purple-400 uppercase tracking-widest">🛍️ Ver Minha Sacola</span>
+                <span class="text-[#4c1d95] font-black text-xl" id="txt-total-min">R$ 0,00</span>
+            </div>
+        </div>
+
+        <div class="p-6 overflow-y-auto h-[calc(90vh-75px)] space-y-6 pb-20 custom-scroll">
+            <div class="bg-purple-50 p-4 rounded-2xl border border-purple-100">
+                <h2 class="font-black text-purple-900 uppercase text-[10px] tracking-widest mb-3 italic">📝 Resumo do Pedido:</h2>
+                <div id="resumo-carrinho" class="space-y-4"></div>
+            </div>
+            
+            <div class="space-y-2 px-1">
+                <div class="flex justify-between items-center text-gray-500 font-bold text-sm">
+                    <span>🛒 Subtotal Itens:</span>
+                    <span id="txt-subtotal">R$ 0,00</span>
+                </div>
+                <div class="flex justify-between items-center text-red-600 font-black text-sm bg-red-50 p-3 rounded-xl border border-red-100">
+                    <span>🛵 TAXA DE ENTREGA:</span>
+                    <span>R$ 7,50</span>
+                </div>
+                <div class="flex justify-between items-center text-[#4c1d95] font-black text-2xl pt-2">
+                    <span>🏁 TOTAL GERAL:</span>
+                    <span id="txt-total-full">R$ 7,50</span>
+                </div>
+            </div>
+
+            <div class="space-y-4 pt-4 border-t">
+                <div>
+                    <label class="text-[11px] font-black text-purple-900 uppercase tracking-wider mb-1 block">💳 Forma de Pagamento:</label>
+                    <select id="pagamento" onchange="switchPayment(this.value)" class="w-full p-4 border-2 border-purple-100 rounded-2xl font-bold bg-purple-50 text-purple-900 outline-none">
+                        <option value="Pix">💠 Pix (Chave Celular)</option>
+                        <option value="Cartão">💳 Cartão (Débito/Crédito)</option>
+                        <option value="Dinheiro">💵 Dinheiro (Troco)</option>
+                    </select>
+                </div>
+
+                <div id="div-pix" class="bg-blue-50 p-4 rounded-2xl border border-blue-100">
+                    <p class="text-[9px] font-bold text-blue-800 mb-1 uppercase tracking-widest">🔑 Chave Pix (Celular):</p>
+                    <p class="text-lg font-black text-blue-900 select-all">47992657218</p>
+                </div>
+
+                <div id="div-troco" class="hidden space-y-2 p-4 bg-green-50 rounded-2xl border border-green-100">
+                    <label class="text-[11px] font-black text-green-700 uppercase">💰 Troco para quanto?</label>
+                    <input type="number" id="v-troco" oninput="calcularTroco()" placeholder="Ex: 50" class="w-full p-4 bg-white border-2 border-green-100 rounded-2xl outline-none font-bold text-lg">
+                    <p id="feedback-troco" class="text-sm font-black text-green-600 pt-1 italic"></p>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-[11px] font-black text-purple-900 uppercase tracking-wider mb-1 block">📍 Endereço de Entrega:</label>
+                    <input type="text" id="end-full" placeholder="Rua, Número e Bairro" class="w-full p-4 border-2 border-purple-100 rounded-2xl outline-none font-bold text-sm bg-slate-50">
+                </div>
+                
+                <button onclick="enviarWhatsApp()" class="w-full bg-[#6b21a8] text-white py-5 rounded-2xl font-black uppercase shadow-xl hover:bg-[#4c1d95] transition-all transform active:scale-95 text-lg">🚀 Finalizar no WhatsApp</button>
+            </div>
+        </div>
+    </div>
+  </div>
+
+  <script>
+    let carrinho = [];
+    let montagem = null;
+    const taxaEntrega = 7.50;
+
+    const db = {
+        frutas: ['🍓 Morango', '🍌 Banana', '🍇 Uva', '🥭 Manga', '🥝 Kiwi'],
+        complementos: ['🍫 Nutella', '🥛 Leite Pó', '🌾 Granola', '🍯 L. Condensado', '🥜 Paçoca', '🍪 Oreo', '🍬 M&Ms', '🍫 Bis', '🥥 Coco'],
+        bebidas: [{n: '🥤 Coca-Cola Lata', p: 5.00}, {n: '💧 Água Mineral', p: 3.50}]
+    };
+
+    const especiais = [
+        { nome: '✨ Kinder 400ml', preco: 28.90, fL: 2, cL: 3, recipe: ['🍓 Morango', '🍌 Banana', '🍫 Nutella', '🍪 Oreo', '🥛 Leite Pó'] },
+        { nome: '👑 Supremo 700ml', preco: 31.90, fL: 3, cL: 4, recipe: ['🍇 Uva', '🍓 Morango', '🍫 Nutella', '🍬 M&Ms', '🍫 Bis', '🥥 Coco'] },
+        { nome: '🧸 Copo Kids 330ml', preco: 19.90, fL: 1, cL: 3, recipe: ['🍌 Banana', '🍬 M&Ms', '🍪 Oreo', '🍯 L. Condensado'] },
+        { nome: '🍬 Bombom 500ml', preco: 26.50, fL: 1, cL: 3, recipe: ['🍓 Morango', '🍫 Nutella', '🍫 Bis', '🥛 Leite Pó'] },
+        { nome: '🥣 Clássico 500ml', preco: 22.90, fL: 1, cL: 2, recipe: ['🍌 Banana', '🌾 Granola', '🍯 L. Condensado'] }
+    ];
+
+    window.onload = () => menuInicial();
+
+    function botMsg(texto) {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-50 p-4 mt-2 text-[14px] rounded-r-2xl rounded-bl-2xl shadow-sm border-l-4 border-purple-600 max-w-[85%] font-medium text-slate-700 animate-in fade-in slide-in-from-left-2 duration-300';
+        div.innerHTML = texto;
+        document.getElementById('chat-flow').appendChild(div);
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function renderBotoes(html) {
+        const div = document.createElement('div');
+        div.className = 'grid gap-2 w-[90%] mt-2 mb-4';
+        div.innerHTML = html;
+        document.getElementById('chat-flow').appendChild(div);
+    }
+
+    function menuInicial() {
+        botMsg("<b>Bem-vindo ao Dia de Açaí!</b> 🍇 O que vamos pedir hoje?");
+        renderBotoes(`
+            <button onclick="fluxo('monte')" class="btn-option">🥣 Monte seu Copo</button>
+            <button onclick="fluxo('especiais')" class="btn-option font-bold text-purple-700">⭐ Copos Prontos (Especiais)</button>
+            <button onclick="fluxo('bebidas')" class="btn-option text-blue-600">🥤 Bebidas Geladinhas</button>
+        `);
+    }
+
+    function fluxo(tipo) {
+        if(tipo === 'monte') {
+            botMsg("Escolha o tamanho do seu copo: 🥣");
+            renderBotoes(`
+                <button onclick="init('Copo 330ml', 13.50, 2, 1)" class="btn-option">🥤 330ml (2 Frutas + 1 Compl.)</button>
+                <button onclick="init('Copo 500ml', 18.90, 3, 2)" class="btn-option">🥤 500ml (3 Frutas + 2 Compl.)</button>
+                <button onclick="menuInicial()" class="btn-option opacity-50 text-center">🔙 Voltar</button>
+            `);
+        } else if(tipo === 'especiais') {
+            botMsg("Escolha uma de nossas delícias prontas: ⭐");
+            let h = '';
+            especiais.forEach(e => {
+                h += `<button onclick="init('${e.nome}', ${e.preco}, ${e.fL}, ${e.cL}, true)" class="btn-option flex justify-between"><span>${e.nome}</span> <b>R$ ${e.preco.toFixed(2)}</b></button>`;
+            });
+            renderBotoes(h + `<button onclick="menuInicial()" class="btn-option opacity-50 text-center">🔙 Voltar</button>`);
+        } else if(tipo === 'bebidas') {
+            botMsg("Para acompanhar seu açaí: 🥤");
+            let h = '';
+            db.bebidas.forEach(b => {
+                h += `<button onclick="addBebida('${b.n}', ${b.p})" class="btn-option flex justify-between"><span>${b.n}</span> <b>R$ ${b.p.toFixed(2)}</b></button>`;
+            });
+            renderBotoes(h + `<button onclick="menuInicial()" class="btn-option opacity-50 text-center">🔙 Voltar</button>`);
+        }
+    }
+
+    function init(nome, preco, fL, cL, isEsp = false) {
+        const antigas = document.querySelectorAll('.grade-selecao');
+        antigas.forEach(a => a.remove());
+        montagem = { nome, precoBase: preco, frutas: [], complementos: [], fLimit: fL, cLimit: cL, etapa: 'frutas', isEspecial: isEsp };
+        if(isEsp) {
+            const recipe = especiais.find(e => (e.nome === nome)).recipe;
+            recipe.forEach(i => { if(db.frutas.includes(i)) montagem.frutas.push(i); else montagem.complementos.push(i); });
+        }
+        mostrarGrade();
+    }
+
+    function mostrarGrade() {
+        botMsg(`Selecione as <b>${montagem.etapa}</b>: ✨`);
+        const div = document.createElement('div');
+        div.className = "grade-selecao space-y-4";
+        div.id = "area-atual";
+        document.getElementById('chat-flow').appendChild(div);
+        updateGrade();
+    }
+
+    function updateGrade() {
+        const area = document.getElementById('area-atual');
+        const cat = montagem.etapa;
+        const limit = cat === 'frutas' ? montagem.fLimit : montagem.cLimit;
+        const exF = Math.max(0, montagem.frutas.length - montagem.fLimit) * 2.50;
+        const exC = Math.max(0, montagem.complementos.length - montagem.cLimit) * 3.50;
+        const total = montagem.precoBase + exF + exC;
+
+        let h = `<div class="header-selecao">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-[10px] font-black uppercase opacity-70 tracking-tighter">Etapa: ${cat}</p>
+                    <p class="text-sm font-extrabold uppercase">✅ ${montagem[cat].length} Selecionados</p>
+                </div>
+                <div class="text-right"><p class="text-2xl font-black italic">R$ ${total.toFixed(2)}</p></div>
+            </div>`;
+        
+        if(montagem.isEspecial) h += `<div class="info-alteracao">⚠️ <b>OPÇÃO PRONTA:</b> Você pode alterar os ingredientes se desejar!</div>`;
+        else h += `<div class="info-alteracao">💡 ${limit} ${cat} Grátis! Itens extras têm custo adicional.</div>`;
+
+        h += `</div><div class="grid grid-cols-2 gap-2">`;
+        db[cat].forEach(item => {
+            const isSel = montagem[cat].includes(item);
+            const index = montagem[cat].indexOf(item);
+            let tag = (isSel ? (index >= limit) : (montagem[cat].length >= limit)) ? `<span class="price-tag tag-paid">+R$ ${cat==='frutas'?'2,50':'3,50'}</span>` : `<span class="price-tag tag-free">GRÁTIS</span>`;
+            h += `<button onclick="toggle('${item}')" class="btn-option ${isSel?'opt-selected':''}">${item}${tag}</button>`;
+        });
+
+        h += `</div><button onclick="next()" class="w-full bg-green-600 text-white py-4 rounded-2xl font-black uppercase mt-4 shadow-lg">Confirmar Escolha ✅</button>`;
+        area.innerHTML = h;
+    }
+
+    function toggle(v) {
+        const cat = montagem.etapa;
+        if(montagem[cat].includes(v)) montagem[cat] = montagem[cat].filter(x => x !== v);
+        else montagem[cat].push(v);
+        updateGrade();
+    }
+
+    function next() {
+        const atual = document.getElementById('area-atual');
+        if(atual) atual.id = "passado";
+        if(montagem.etapa === 'frutas') { montagem.etapa = 'complementos'; mostrarGrade(); }
+        else {
+            const exF = Math.max(0, montagem.frutas.length - montagem.fLimit) * 2.50;
+            const exC = Math.max(0, montagem.complementos.length - montagem.cLimit) * 3.50;
+            montagem.total = montagem.precoBase + exF + exC;
+            carrinho.push({...montagem});
+            renderCart();
+            botMsg("<b>Delícia!</b> Item adicionado. Quer algo mais? 😋");
+            menuInicial();
+        }
+    }
+
+    function addBebida(n, p) {
+        carrinho.push({ nome: n, total: p, frutas: [], complementos: [] });
+        renderCart();
+        botMsg(`<b>${n}</b> foi para a sacola! 🥤`);
+        menuInicial();
+    }
+
+    function renderCart() {
+        let sub = 0;
+        const resumo = document.getElementById('resumo-carrinho');
+        resumo.innerHTML = carrinho.map((i, idx) => {
+            sub += i.total;
+            return `<div class="flex justify-between border-b border-purple-100 pb-3">
+                <div class="text-sm font-bold"><b class="uppercase text-purple-900">${i.nome}</b><br><span class="text-[10px] text-gray-400 font-normal italic">${[...i.frutas, ...i.complementos].join(' • ')}</span></div>
+                <div class="text-right"><b class="block text-purple-900">R$ ${i.total.toFixed(2)}</b><button onclick="remover(${idx})" class="text-[10px] text-red-500 font-black uppercase">🗑️ Remover</button></div>
+            </div>`;
+        }).join('');
+        
+        document.getElementById('txt-subtotal').innerText = `R$ ${sub.toFixed(2)}`;
+        const final = sub + (carrinho.length > 0 ? taxaEntrega : 0);
+        document.getElementById('txt-total-min').innerText = `R$ ${final.toFixed(2)}`;
+        document.getElementById('txt-total-full').innerText = `R$ ${final.toFixed(2)}`;
+        calcularTroco();
+    }
+
+    function switchPayment(val) {
+        document.getElementById('div-pix').style.display = (val.includes('Pix')) ? 'block' : 'none';
+        document.getElementById('div-troco').style.display = (val.includes('Dinheiro')) ? 'block' : 'none';
+    }
+
+    function calcularTroco() {
+        const totalStr = document.getElementById('txt-total-full').innerText.replace('R$ ', '').replace(',', '.');
+        const total = parseFloat(totalStr);
+        const valorPago = parseFloat(document.getElementById('v-troco').value);
+        const feedback = document.getElementById('feedback-troco');
+        if (!isNaN(valorPago)) {
+            if (valorPago > total) { feedback.innerText = `💰 Troco de R$ ${(valorPago - total).toFixed(2).replace('.', ',')}`; feedback.className = "text-sm font-black text-green-600 pt-1 italic"; }
+            else if (valorPago === total) { feedback.innerText = "✅ Valor exato."; feedback.className = "text-sm font-black text-blue-600 pt-1 italic"; }
+            else { feedback.innerText = "⚠️ Valor menor que o total!"; feedback.className = "text-sm font-black text-red-500 pt-1 italic"; }
+        } else { feedback.innerText = ""; }
+    }
+
+    function remover(idx) { carrinho.splice(idx,1); renderCart(); }
+    function toggleCart() { document.getElementById('checkout-area').classList.toggle('cart-minimized'); }
+    
+    function enviarWhatsApp() {
+        const end = document.getElementById('end-full').value;
+        const pgto = document.getElementById('pagamento').value;
+        const totalFinal = document.getElementById('txt-total-full').innerText;
+        
+        if(!end || carrinho.length === 0) return alert("Ops! Adicione itens e o endereço primeiro. 😉");
+        
+        let msg = `*🟣 NOVO PEDIDO - DIA DE AÇAÍ 🍇*\n\n`;
+        carrinho.forEach(i => {
+            msg += `✅ *${i.nome.toUpperCase()}* - R$ ${i.total.toFixed(2)}\n`;
+            if([...i.frutas, ...i.complementos].length > 0) msg += `_└ Itens: ${[...i.frutas, ...i.complementos].join(', ')}_\n`;
+            msg += `\n`;
+        });
+        msg += `----------------------------\n`;
+        msg += `🛵 *ENTREGA:* R$ 7,50\n`;
+        msg += `💰 *TOTAL DO PEDIDO:* ${totalFinal}\n`;
+        msg += `💳 *PAGAMENTO:* ${pgto}\n`;
+        
+        if(pgto.includes('Dinheiro')) {
+            const trocoPara = document.getElementById('v-troco').value;
+            const feedback = document.getElementById('feedback-troco').innerText;
+            msg += `💵 *DINHEIRO PARA:* R$ ${trocoPara}\n`;
+            msg += `💵 *INFORMAÇÃO:* ${feedback}\n`;
+        }
+        
+        msg += `📍 *ENDEREÇO:* ${end}`;
+        window.open(`https://api.whatsapp.com/send?phone=5547997867225&text=${encodeURIComponent(msg)}`);
+    }
+  </script>
+</body>
+</html>
